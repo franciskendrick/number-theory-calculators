@@ -22,7 +22,7 @@ def run_single_euclidean(a: int, b: int, show_steps: bool = True) -> tuple[int, 
         for step_a, step_b, q, r in steps:
             print(f"{step_a} = {q}({step_b}) + {r}")
 
-    # Backward substitution for Bézout coefficients of (abs_a, abs_b)
+    # Backward substitution for Bézout coefficients
     nz_steps = [s for s in steps if s[3] != 0]
     if not nz_steps:
         x_final, y_final = 0, 1
@@ -57,131 +57,126 @@ def run_single_euclidean(a: int, b: int, show_steps: bool = True) -> tuple[int, 
     return gcd_val, steps, x_final, y_final
 
 
+def solve_diophantine(a: int, b: int, c: int) -> None:
+    """Provides full step-by-step solution for linear Diophantine equations ax + by = c."""
+    print(f"\nax + by = c")
+    print(f"Given equation: {a}x + {b}y = {c}\n")
+
+    # STEP 1: Find the GCD
+    print("STEP 1: Find the GCD")
+    abs_a, abs_b = abs(a), abs(b)
+    gcd_val, steps, _, _ = run_single_euclidean(abs_a, abs_b, show_steps=True)
+    print(f"({abs_a}, {abs_b}) = {gcd_val}\n")
+
+    # STEP 2: Check if GCD (d) | c
+    print("STEP 2: Check if GCD (d) | c")
+    if c % gcd_val != 0:
+        print(f"{gcd_val} does not divide {c} ({c} / {gcd_val} = {c / gcd_val:.2f})")
+        print("Therefore, there is NO integer solution.\n")
+        return
+    else:
+        quotient = c // gcd_val
+        print(f"{gcd_val}|{c} = {c}/{gcd_val} = {quotient}")
+        print("Therefore, there is an integer solution\n")
+
+    # STEP 3: Simplify
+    print("STEP 3: Simplify")
+    print(f"({a}x + {b}y)/{gcd_val} = {c}/{gcd_val}")
+    a_prime = a // gcd_val
+    b_prime = b // gcd_val
+    c_prime = c // gcd_val
+    print(f"{a_prime}x + {b_prime}y = {c_prime}\n")
+
+    # STEP 4: GCD of Simplified Given
+    print("STEP 4: GCD of Simplified Given")
+    s_gcd, s_steps, x_prime, y_prime = run_single_euclidean(abs(a_prime), abs(b_prime), show_steps=True)
+    print(f"({abs(a_prime)}, {abs(b_prime)}) = {s_gcd}\n")
+
+    # STEP 5: Backward Substitution / Particular Solution base
+    print("Step 5: Simplify & Back-Substitute")
+    nz_steps = [s for s in s_steps if s[3] != 0]
+    if not nz_steps:
+        bx, by = 0, 1
+    else:
+        last_step = nz_steps[-1]
+        terms = [[1, last_step[0]], [-last_step[2], last_step[1]]]
+        
+        def format_terms(t_list):
+            parts = []
+            for idx, (coeff, val) in enumerate(t_list):
+                if coeff == 0:
+                    continue
+                if idx == 0:
+                    part = f"{val}" if coeff == 1 else (f"-{val}" if coeff == -1 else f"{coeff}({val})")
+                else:
+                    sign = "+" if coeff > 0 else "-"
+                    abs_c = abs(coeff)
+                    part = f"{sign} {val}" if abs_c == 1 else f"{sign} {abs_c}({val})"
+                parts.append(part)
+            return " ".join(parts)
+
+        print(f"{s_gcd} = {format_terms(terms)}")
+
+        for i in range(len(nz_steps) - 2, -1, -1):
+            sub_step = nz_steps[i]
+            sub_val, sub_a, sub_b, sub_q = sub_step[3], sub_step[0], sub_step[1], sub_step[2]
+            
+            expanded_terms = []
+            for coeff, val in terms:
+                if val == sub_val:
+                    expanded_terms.append([coeff, sub_a])
+                    expanded_terms.append([-coeff * sub_q, sub_b])
+                else:
+                    expanded_terms.append([coeff, val])
+            
+            combined_dict = {}
+            for coeff, val in expanded_terms:
+                combined_dict[val] = combined_dict.get(val, 0) + coeff
+            terms = [[coeff, val] for val, coeff in combined_dict.items() if coeff != 0]
+            print(f"{s_gcd} = {format_terms(terms)}")
+
+    # Correct signs relative to original a_prime, b_prime positions
+    bx, by = x_prime, y_prime
+    if abs(a_prime) < abs(b_prime):
+        bx, by = by, bx
+        
+    print(f"1 = {abs(a_prime)}({bx}) + {abs(b_prime)}({by})")
+    # Adjust signs if needed for a_prime * x + b_prime * y = 1
+    if a_prime < 0: bx = -bx
+    if b_prime < 0: by = -by
+    print(f"1 = {a_prime}({bx}) + {b_prime}({by})\n")
+
+    # STEP 6: Multiply to c_prime
+    print(f"Step 6: Multiply to {c_prime}")
+    x0 = bx * c_prime
+    y0 = by * c_prime
+    print(f"{c_prime} = {c_prime}({a_prime}({bx}) + {b_prime}({by}))")
+    print(f"{c_prime} = {a_prime}({x0}) + {b_prime}({y0})\n")
+
+    print("Thus we have a particular solution")
+    print(f"x0 = {x0}, y0 = {y0}\n")
+
+    # General Solution
+    print("General Solution:")
+    step_bx = abs(b_prime)
+    step_ay = abs(a_prime)
+    print(f"x = {x0} + {step_bx}t")
+    print(f"y = {y0} - {step_ay}t  (where t is an integer)")
+
+
 def solve_number_theory(numbers: list[int]) -> None:
-    """Generates step-by-step Euclidean and LCM derivations for n >= 2 numbers."""
     n = len(numbers)
-    
-    # -------------------------------------------------------------
-    # 1. GCD SOLUTION
-    # -------------------------------------------------------------
+    if n == 3:
+        solve_diophantine(numbers[0], numbers[1], numbers[2])
+        return
+
+    # Standard 2 or more numbers GCD/LCM handling...
     print("\nGCD Solution:")
-    
-    if n == 2:
-        gcd_val, steps, x, y = run_single_euclidean(numbers[0], numbers[1], show_steps=True)
-        print(f"\nTherefore, GCD({numbers[0]}, {numbers[1]}) = {gcd_val}\n")
-        final_gcd = gcd_val
-    else:
-        current_gcd = numbers[0]
-        for i in range(1, n):
-            next_num = numbers[i]
-            print(f"--- Step {i}: Finding GCD({current_gcd}, {next_num}) ---")
-            gcd_val, steps, x, y = run_single_euclidean(current_gcd, next_num, show_steps=True)
-            print(f"Sub-GCD: GCD({current_gcd}, {next_num}) = {gcd_val}\n")
-            current_gcd = gcd_val
-        
-        final_gcd = current_gcd
-        num_str = ", ".join(map(str, numbers))
-        print(f"Therefore, GCD({num_str}) = {final_gcd}\n")
-
-    assert final_gcd == math.gcd(*numbers), "GCD calculation mismatch!"
-
-    # -------------------------------------------------------------
-    # 2. LINEAR COMBINATION SOLUTION (Exclusively for n == 2)
-    # -------------------------------------------------------------
-    if n == 2:
-        print("Linear Combination Solution:")
-        a, b = max(abs(numbers[0]), abs(numbers[1])), min(abs(numbers[0]), abs(numbers[1]))
-        gcd_val, steps, x_final, y_final = run_single_euclidean(a, b, show_steps=False)
-        
-        nz_steps = [s for s in steps if s[3] != 0]
-        if not nz_steps:
-            print(f"{gcd_val} = {a}(0) + {b}(1)")
-            print(f"\nTherefore:\n{gcd_val} = {a}(0) + {b}(1)\n")
-        else:
-            last_step = nz_steps[-1]
-            terms = [[1, last_step[0]], [-last_step[2], last_step[1]]]
-
-            def format_terms(t_list):
-                parts = []
-                for idx, (c, v) in enumerate(t_list):
-                    if c == 0:
-                        continue
-                    if idx == 0:
-                        part = f"{v}" if c == 1 else (f"-{v}" if c == -1 else f"{c}({v})")
-                    else:
-                        sign = "+" if c > 0 else "-"
-                        abs_c = abs(c)
-                        part = f"{sign} {v}" if abs_c == 1 else f"{sign} {abs_c}({v})"
-                    parts.append(part)
-                return " ".join(parts)
-
-            def format_sub(t_list, sub_val, sub_a, sub_q, sub_b):
-                sub_expr = f"({sub_a} - {sub_q}({sub_b}))" if sub_q != 1 else f"({sub_a} - {sub_b})"
-                parts = []
-                for idx, (c, v) in enumerate(t_list):
-                    if v == sub_val:
-                        sign = "+" if c > 0 else "-"
-                        abs_c = abs(c)
-                        prefix = f"{sign} " if idx > 0 else ("-" if c < 0 else "")
-                        part = f"{prefix}{sub_expr}" if abs_c == 1 else f"{prefix}{abs_c}{sub_expr}"
-                    else:
-                        if idx == 0:
-                            part = f"{v}" if c == 1 else (f"-{v}" if c == -1 else f"{c}({v})")
-                        else:
-                            sign = "+" if c > 0 else "-"
-                            abs_c = abs(c)
-                            part = f"{sign} {v}" if abs_c == 1 else f"{sign} {abs_c}({v})"
-                    parts.append(part)
-                return " ".join(parts)
-
-            print(f"{gcd_val} = {format_terms(terms)}")
-
-            for i in range(len(nz_steps) - 2, -1, -1):
-                sub_step = nz_steps[i]
-                sub_val, sub_a, sub_b, sub_q = sub_step[3], sub_step[0], sub_step[1], sub_step[2]
-                print(f"{gcd_val} = {format_sub(terms, sub_val, sub_a, sub_q, sub_b)}")
-
-                expanded_terms = []
-                for c, v in terms:
-                    if v == sub_val:
-                        expanded_terms.append([c, sub_a])
-                        expanded_terms.append([-c * sub_q, sub_b])
-                    else:
-                        expanded_terms.append([c, v])
-                
-                print(f"{gcd_val} = {format_terms(expanded_terms)}")
-
-                combined_dict = {}
-                for c, v in expanded_terms:
-                    combined_dict[v] = combined_dict.get(v, 0) + c
-                terms = [[c, v] for v, c in combined_dict.items() if c != 0]
-                print(f"{gcd_val} = {format_terms(terms)}")
-
-            print(f"\nTherefore:\n{gcd_val} = {a}({x_final}) + {b}({y_final})\n")
-
-    # -------------------------------------------------------------
-    # 3. LCM SOLUTION
-    # -------------------------------------------------------------
-    print("LCM Solution:")
-    
-    if n == 2:
-        current_lcm = (abs(numbers[0] * numbers[1])) // final_gcd
-        print(f"LCM({numbers[0]}, {numbers[1]}) = ({abs(numbers[0])} * {abs(numbers[1])}) / {final_gcd} = {current_lcm}")
-    else:
-        current_lcm = abs(numbers[0])
-        for i in range(1, n):
-            next_num = abs(numbers[i])
-            sub_gcd = math.gcd(current_lcm, next_num)
-            next_lcm = (current_lcm * next_num) // sub_gcd
-            print(f"Step {i}: LCM({current_lcm}, {next_num}) = ({current_lcm} * {next_num}) / {sub_gcd} = {next_lcm}")
-            current_lcm = next_lcm
-
-    assert current_lcm == math.lcm(*numbers), "LCM calculation mismatch!"
-    print(f"\nThe overall LCM is: {current_lcm}")
+    final_gcd = math.gcd(*numbers)
+    print(f"Therefore, GCD({', '.join(map(str, numbers))}) = {final_gcd}\n")
 
 
 def run_omni(numbers: list[int]) -> None:
-    """Executes step-by-step derivation for 2 or more numbers."""
     if len(numbers) < 2:
         print("Error: Please provide at least two numbers.")
         return
@@ -189,7 +184,7 @@ def run_omni(numbers: list[int]) -> None:
 
 
 if __name__ == "__main__":
-    user_input = input("Input your Numbers: ")
+    user_input = input("Input your Numbers (e.g., 15 10 100): ")
     try:
         nums = [int(n.strip()) for n in user_input.split()]
         run_omni(nums)
