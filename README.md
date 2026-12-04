@@ -5,7 +5,7 @@ A clean, modular **Flask** web application for number theory algorithms and step
 ## Calculators
 
 * **GCD & Euclidean Algorithm (`/gcd`):** Computes $\gcd(a_1, a_2, \dots, a_n)$ for two or more integers with optional step-by-step Euclidean division tables.
-* **LCM Calculator (`/lcm`):** Computes $\operatorname{lcm}(a_1, a_2, \dots, a_n)$ via pairwise GCD reduction.
+* **LCM Calculator (`/lcm`):** Computes $\mathrm{lcm}(a_1, a_2, \dots, a_n)$ via pairwise GCD reduction.
 * **Extended Euclidean & Bézout's Identity (`/bezout`):** Finds integers $x$ and $y$ such that $\gcd(a, b) = ax + by$, with forward division and backward substitution steps.
 * **Linear Diophantine Equation (`/diophantine`):** Solves $ax + by = c$ for integer solutions, providing particular and general solutions when $\gcd(a, b) \mid c$.
 
@@ -18,8 +18,8 @@ A clean, modular **Flask** web application for number theory algorithms and step
 ### Installation
 
 ```bash
-git clone https://github.com/franciskendrick/euclidean-calculator.git
-cd euclidean-calculator
+git clone https://github.com/franciskendrick/number-theory-calculator.git
+cd number-theory-calculator
 pip install -r requirements.txt
 ```
 
