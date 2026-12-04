@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Linear Diophantine Equation{% endblock %}
+
+{% block content %}
+<h1>Linear Diophantine Equation</h1>
+<p class="subtitle">Solve $ax + by = c$ for integer solutions $(x, y)$.</p>
+
+<form method="post" class="calc-box">
+  <div class="form-row">
+    <div class="form-group">
+      <label for="a">$a$</label>
+      <input type="number" id="a" name="a" value="{{ a_val }}" required>
+    </div>
+    <div class="form-group">
+      <label for="b">$b$</label>
+      <input type="number" id="b" name="b" value="{{ b_val }}" required>
+    </div>
+    <div class="form-group">
+      <label for="c">$c$</label>
+      <input type="number" id="c" name="c" value="{{ c_val }}" required>
+    </div>
+  </div>
+  <div class="checkbox-row">
+    <input type="checkbox" id="show_steps" name="show_steps" {% if show_steps %}checked{% endif %}>
+    <label for="show_steps">Show step-by-step derivation</label>
+  </div>
+  <button type="submit">Solve Equation</button>
+</form>
+
+{% if error %}
+<div class="error-box">{{ error }}</div>
+{% endif %}
+
+{% if result %}
+<div class="result-box">
+  <h2>Result for ${{ result.a }}x + {{ result.b }}y = {{ result.c }}$</h2>
+  {% if result.has_solution %}
+    <p class="big-answer">Particular Solution: $x_0 = {{ result.x0 }}, \; y_0 = {{ result.y0 }}$</p>
+    <p><strong>General Solution (for $t \in \mathbb{Z}$):</strong></p>
+    <p>$$x = {{ result.x0 }} + {{ result.step_x }}t, \quad y = {{ result.y0 }} - {{ result.step_y }}t$$</p>
+  {% else %}
+    <p class="big-answer">No integer solutions exist.</p>
+    <p>Since $\gcd({{ result.a }}, {{ result.b }}) = {{ result.gcd }}$ does not divide ${{ result.c }}$, the equation has no integer solutions.</p>
+  {% endif %}
+</div>
+
+{% if show_steps and result.bezout %}
+<div class="calc-box">
+  <h2>Step-by-Step Derivation</h2>
+  <ol class="steps-list">
+    <li>Compute $d = \gcd({{ result.a }}, {{ result.b }}) = {{ result.gcd }}$.</li>
+    {% if result.has_solution %}
+      <li>Since ${{ result.gcd }} \mid {{ result.c }}$ (with $\frac{ {{ result.c }} }{ {{ result.gcd }} } = {{ result.c // result.gcd }}$), integer solutions exist.</li>
+      <li>From Bézout's identity: ${{ result.gcd }} = ({{ result.a }})({{ result.bezout.x }}) + ({{ result.b }})({{ result.bezout.y }})$.</li>
+      <li>Multiply by ${{ result.c // result.gcd }}$ to get $x_0 = {{ result.x0 }}$ and $y_0 = {{ result.y0 }}$.</li>
+      <li>Add the homogeneous solution $(\frac{b}{d}t, -\frac{a}{d}t) = ({{ result.step_x }}t, -{{ result.step_y }}t)$.</li>
+    {% else %}
+      <li>Check divisibility: ${{ result.gcd }} \nmid {{ result.c }}$, so no integer solutions exist.</li>
+    {% endif %}
+  </ol>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

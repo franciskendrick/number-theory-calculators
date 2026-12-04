@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}LCM Calculator{% endblock %}
+
+{% block content %}
+<h1>LCM Calculator</h1>
+<p class="subtitle">Compute $\operatorname{lcm}(a_1, a_2, \dots, a_n)$ using $\operatorname{lcm}(a, b) = \frac{|a \cdot b|}{\gcd(a, b)}$.</p>
+
+<form method="post" class="calc-box">
+  <div class="form-group">
+    <label for="numbers">Integers (comma or space separated)</label>
+    <input type="text" id="numbers" name="numbers" value="{{ raw_numbers }}" placeholder="e.g. 12, 18, 24" required>
+  </div>
+  <div class="checkbox-row">
+    <input type="checkbox" id="show_steps" name="show_steps" {% if show_steps %}checked{% endif %}>
+    <label for="show_steps">Show pairwise reduction steps</label>
+  </div>
+  <button type="submit">Calculate LCM</button>
+</form>
+
+{% if error %}
+<div class="error-box">{{ error }}</div>
+{% endif %}
+
+{% if result %}
+<div class="result-box">
+  <h2>Result</h2>
+  <p class="big-answer">$\operatorname{lcm}({{ result.inputs | join(', ') }}) = {{ result.lcm }}$</p>
+</div>
+
+{% if show_steps and result.steps %}
+<div class="calc-box">
+  <h2>Step-by-Step Pairwise Reduction</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Step</th>
+        <th>Pair $(a, b)$</th>
+        <th>$\gcd(a, b)$</th>
+        <th>$\operatorname{lcm}(a, b)$</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a, b, g, l in result.steps %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>$({{ a }}, {{ b }})$</td>
+        <td>{{ g }}</td>
+        <td>{{ l }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

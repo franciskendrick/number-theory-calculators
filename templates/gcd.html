@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}GCD &amp; Euclidean Algorithm{% endblock %}
+
+{% block content %}
+<h1>GCD &amp; Euclidean Algorithm</h1>
+<p class="subtitle">Compute $\gcd(a_1, a_2, \dots, a_n)$ using successive Euclidean division.</p>
+
+<form method="post" class="calc-box">
+  <div class="form-group">
+    <label for="numbers">Integers (comma or space separated)</label>
+    <input type="text" id="numbers" name="numbers" value="{{ raw_numbers }}" placeholder="e.g. 48, 18, 30" required>
+  </div>
+  <div class="checkbox-row">
+    <input type="checkbox" id="show_steps" name="show_steps" {% if show_steps %}checked{% endif %}>
+    <label for="show_steps">Show step-by-step Euclidean division</label>
+  </div>
+  <button type="submit">Calculate GCD</button>
+</form>
+
+{% if error %}
+<div class="error-box">{{ error }}</div>
+{% endif %}
+
+{% if result %}
+<div class="result-box">
+  <h2>Result</h2>
+  <p class="big-answer">$\gcd({{ result.inputs | join(', ') }}) = {{ result.gcd }}$</p>
+</div>
+
+{% if show_steps and result.steps %}
+<div class="calc-box">
+  <h2>Step-by-Step Euclidean Division</h2>
+  {% for a, b, div_steps in result.steps %}
+    <p><strong>Pair:</strong> $\gcd({{ a }}, {{ b }})$</p>
+    {% if div_steps %}
+    <table>
+      <thead>
+        <tr>
+          <th>Step</th>
+          <th>Equation ($a = q \cdot b + r$)</th>
+          <th>Quotient ($q$)</th>
+          <th>Remainder ($r$)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for st in div_steps %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td>${{ st.dividend }} = {{ st.quotient }} \cdot {{ st.divisor }} + {{ st.remainder }}$</td>
+          <td>{{ st.quotient }}</td>
+          <td>{{ st.remainder }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p>Both values are $0$, so $\gcd(0, 0) = 0$.</p>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

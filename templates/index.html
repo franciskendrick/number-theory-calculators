@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Number Theory Calculators{% endblock %}
+
+{% block content %}
+<h1>Number Theory Calculators</h1>
+<p class="subtitle">Clean, step-by-step calculators for number theory algorithms and proofs.</p>
+
+<div class="grid">
+  <a class="card" href="{{ url_for('gcd_page') }}">
+    <h2>GCD &amp; Euclidean Algorithm</h2>
+    <p>Find the greatest common divisor of two or more integers with step-by-step division tables.</p>
+  </a>
+
+  <a class="card" href="{{ url_for('lcm_page') }}">
+    <h2>LCM Calculator</h2>
+    <p>Compute the least common multiple of multiple integers using pairwise GCD reduction.</p>
+  </a>
+
+  <a class="card" href="{{ url_for('bezout_page') }}">
+    <h2>Extended Euclidean &amp; Bézout's Identity</h2>
+    <p>Express $\gcd(a, b) = ax + by$ with backward substitution steps.</p>
+  </a>
+
+  <a class="card" href="{{ url_for('diophantine_page') }}">
+    <h2>Linear Diophantine Equation</h2>
+    <p>Solve $ax + by = c$ for integer solutions, including particular and general forms.</p>
+  </a>
+</div>
+{% endblock %}

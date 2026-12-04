@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Extended Euclidean &amp; Bézout's Identity{% endblock %}
+
+{% block content %}
+<h1>Extended Euclidean &amp; Bézout's Identity</h1>
+<p class="subtitle">Find integers $x$ and $y$ such that $\gcd(a, b) = ax + by$.</p>
+
+<form method="post" class="calc-box">
+  <div class="form-row">
+    <div class="form-group">
+      <label for="a">Integer $a$</label>
+      <input type="number" id="a" name="a" value="{{ a_val }}" required>
+    </div>
+    <div class="form-group">
+      <label for="b">Integer $b$</label>
+      <input type="number" id="b" name="b" value="{{ b_val }}" required>
+    </div>
+  </div>
+  <div class="checkbox-row">
+    <input type="checkbox" id="show_steps" name="show_steps" {% if show_steps %}checked{% endif %}>
+    <label for="show_steps">Show Euclidean division &amp; backward substitution</label>
+  </div>
+  <button type="submit">Calculate Bézout Coefficients</button>
+</form>
+
+{% if error %}
+<div class="error-box">{{ error }}</div>
+{% endif %}
+
+{% if result %}
+<div class="result-box">
+  <h2>Result</h2>
+  <p class="big-answer">$\gcd({{ result.a }}, {{ result.b }}) = {{ result.gcd }}$</p>
+  <p>${{ result.gcd }} = ({{ result.a }})({{ result.x }}) + ({{ result.b }})({{ result.y }})$</p>
+  <p><strong>Coefficients:</strong> $x = {{ result.x }}$, $y = {{ result.y }}$</p>
+</div>
+
+{% if show_steps %}
+<div class="calc-box">
+  <h2>Step-by-Step Derivation</h2>
+  {% if result.division_steps %}
+  <h3>1. Forward Euclidean Division</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Step</th>
+        <th>Equation</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for st in result.division_steps %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>${{ st.dividend }} = {{ st.quotient }} \cdot {{ st.divisor }} + {{ st.remainder }}$</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  {% if result.substitution_steps %}
+  <h3>2. Backward Substitution</h3>
+  <ol class="steps-list">
+    {% for line in result.substitution_steps %}
+    <li>${{ line }}$</li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}
