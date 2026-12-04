@@ -18,8 +18,8 @@ A clean, modular **Flask** web application for number theory algorithms and step
 ### Installation
 
 ```bash
-git clone https://github.com/franciskendrick/number-theory-calculator.git
-cd number-theory-calculator
+git clone https://github.com/franciskendrick/number-theory-calculators.git
+cd number-theory-calculators
 pip install -r requirements.txt
 ```
 
