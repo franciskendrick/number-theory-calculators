@@ -1,107 +1,152 @@
-import io
-import contextlib
-import streamlit as st
+"""Flask web application for Number Theory Calculators."""
 
-from nt_core import run_core
-from nt_combi import run_combi
-from nt_omni import run_omni
+import re
+from typing import List
 
-# Page Configuration
-st.set_page_config(page_title="Euclidean Calculator", page_icon="💯", layout="centered")
+from flask import Flask, render_template, request
 
-st.title("Euclidean Calculator")
-st.write("Select a model, choose your calculation type, and derive step-by-step solutions.")
-
-st.divider()
-
-# 1. Model Selection
-st.subheader("1. Select Model")
-model_choice = st.segmented_control(
-    "Choose evaluation depth:",
-    options=["Core", "Combi", "Omni"],
-    default="Omni",
-    selection_mode="single"
+from number_theory import (
+    compute_bezout,
+    compute_gcd,
+    compute_lcm,
+    solve_diophantine,
 )
 
-# Model Descriptions Mapping
-model_descriptions = {
-    "Core": "**Core**: Computes raw Greatest Common Divisor (GCD) and Least Common Multiple (LCM) using Python's C-optimized math engine.",
-    "Combi": "**Combi**: Calculates GCD, LCM, Linear Combination, and SymPy-backed Diophantine solutions.",
-    "Omni": "**Omni**: Provides full chain-of-thought derivation, step-by-step Euclidean division tables, and line-by-line backward substitution proofs (including full 6-step Diophantine solutions)."
-}
+app = Flask(__name__)
 
-if model_choice in model_descriptions:
-    st.info(model_descriptions[model_choice])
-else:
-    st.warning("Please select a model above.")
 
-st.divider()
+def _parse_int_list(raw: str) -> List[int]:
+    """Parse comma- or space-separated integers from form input."""
+    tokens = [t for t in re.split(r"[\s,]+", raw.strip()) if t]
+    if len(tokens) < 2:
+        raise ValueError("Please enter at least two integers separated by commas or spaces.")
+    try:
+        return [int(t) for t in tokens]
+    except ValueError as exc:
+        raise ValueError("All inputs must be valid integers.") from exc
 
-# 2. Problem Type Selection (Standard vs. Diophantine)
-st.subheader("2. Select Problem Type")
-problem_type = st.radio(
-    "Choose what you want to solve:",
-    ["Standard GCD / LCM / Linear Combination", "Linear Diophantine Equation (ax + by = c)"],
-    horizontal=True
-)
 
-# 3. Dynamic Input Slots based on Problem Type
-user_input = ""
-diophantine_inputs = None
+@app.route("/")
+def index():
+    """Render the calculator directory home page."""
+    return render_template("index.html")
 
-if problem_type == "Standard GCD / LCM / Linear Combination":
-    st.subheader("Input Numbers")
-    user_input = st.text_input(
-        "Enter space-separated integers (e.g., 1680 810):",
-        value="",
-        placeholder="ex. 1680 810"
-    )
-else:
-    st.subheader("Input Diophantine Coefficients ($ax + by = c$)")
-    col1, col2, col3 = st.columns(3)
-    with col1:
-        a_val = st.text_input("Coefficient a", value="15")
-    with col2:
-        b_val = st.text_input("Coefficient b", value="10")
-    with col3:
-        c_val = st.text_input("Constant c", value="100")
-    
-    # Combine into space-separated format for the modules
-    user_input = f"{a_val} {b_val} {c_val}"
 
-# 4. Calculate button & Output Display
-st.divider()
+@app.route("/gcd", methods=["GET", "POST"])
+def gcd_page():
+    """GCD & Euclidean Algorithm calculator."""
+    result = None
+    error = None
+    raw_numbers = "48, 18"
+    show_steps = True
 
-if st.button("Calculate", type="primary", use_container_width=True):
-    if not user_input.strip():
-        st.error("Input cannot be empty. Please enter valid numbers.")
-    elif not model_choice:
-        st.error("Please select a model before calculating.")
-    else:
+    if request.method == "POST":
+        raw_numbers = request.form.get("numbers", "")
+        show_steps = request.form.get("show_steps") == "on"
         try:
-            # Parse inputs into a list of integers
-            numbers = [int(n.strip()) for n in user_input.split()]
-            
-            if problem_type == "Standard GCD / LCM / Linear Combination" and len(numbers) < 2:
-                st.error("Please enter at least two space-separated integers.")
-            elif problem_type == "Linear Diophantine Equation (ax + by = c)" and len(numbers) != 3:
-                st.error("Please provide valid integer values for a, b, and c.")
-            else:
-                # Capture print statements from calculator modules
-                output_buffer = io.StringIO()
-                with contextlib.redirect_stdout(output_buffer):
-                    if model_choice == "Core":
-                        run_core(numbers)
-                    elif model_choice == "Combi":
-                        run_combi(numbers)
-                    elif model_choice == "Omni":
-                        run_omni(numbers)
-                
-                result = output_buffer.getvalue()
+            numbers = _parse_int_list(raw_numbers)
+            result = compute_gcd(numbers, include_steps=show_steps)
+        except ValueError as exc:
+            error = str(exc)
 
-                # Output displayed cleanly below
-                st.subheader("Output Result")
-                st.code(result, language="text")
+    return render_template(
+        "gcd.html",
+        raw_numbers=raw_numbers,
+        show_steps=show_steps,
+        result=result,
+        error=error,
+    )
 
-        except ValueError:
-            st.error("Invalid input! Please enter valid integers only.")
+
+@app.route("/lcm", methods=["GET", "POST"])
+def lcm_page():
+    """LCM calculator."""
+    result = None
+    error = None
+    raw_numbers = "12, 18, 24"
+    show_steps = True
+
+    if request.method == "POST":
+        raw_numbers = request.form.get("numbers", "")
+        show_steps = request.form.get("show_steps") == "on"
+        try:
+            numbers = _parse_int_list(raw_numbers)
+            result = compute_lcm(numbers, include_steps=show_steps)
+        except ValueError as exc:
+            error = str(exc)
+
+    return render_template(
+        "lcm.html",
+        raw_numbers=raw_numbers,
+        show_steps=show_steps,
+        result=result,
+        error=error,
+    )
+
+
+@app.route("/bezout", methods=["GET", "POST"])
+def bezout_page():
+    """Extended Euclidean Algorithm & Bézout's Identity calculator."""
+    result = None
+    error = None
+    a_val = "240"
+    b_val = "46"
+    show_steps = True
+
+    if request.method == "POST":
+        a_val = request.form.get("a", "").strip()
+        b_val = request.form.get("b", "").strip()
+        show_steps = request.form.get("show_steps") == "on"
+        try:
+            a = int(a_val)
+            b = int(b_val)
+            result = compute_bezout(a, b, include_steps=show_steps)
+        except ValueError as exc:
+            error = str(exc) if "zero" in str(exc) else "Please enter valid integers for a and b."
+
+    return render_template(
+        "bezout.html",
+        a_val=a_val,
+        b_val=b_val,
+        show_steps=show_steps,
+        result=result,
+        error=error,
+    )
+
+
+@app.route("/diophantine", methods=["GET", "POST"])
+def diophantine_page():
+    """Linear Diophantine Equation (ax + by = c) calculator."""
+    result = None
+    error = None
+    a_val = "15"
+    b_val = "21"
+    c_val = "3"
+    show_steps = True
+
+    if request.method == "POST":
+        a_val = request.form.get("a", "").strip()
+        b_val = request.form.get("b", "").strip()
+        c_val = request.form.get("c", "").strip()
+        show_steps = request.form.get("show_steps") == "on"
+        try:
+            a = int(a_val)
+            b = int(b_val)
+            c = int(c_val)
+            result = solve_diophantine(a, b, c, include_steps=show_steps)
+        except ValueError as exc:
+            error = str(exc) if "trivial" in str(exc) else "Please enter valid integers for a, b, and c."
+
+    return render_template(
+        "diophantine.html",
+        a_val=a_val,
+        b_val=b_val,
+        c_val=c_val,
+        show_steps=show_steps,
+        result=result,
+        error=error,
+    )
+
+
+if __name__ == "__main__":
+    app.run(debug=True)
